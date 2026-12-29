@@ -1,7 +1,9 @@
 import { type ChangeEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { CloseOutlined } from '@ant-design/icons'
 import { Capacitor } from '@capacitor/core'
-import { DatePicker, Input, Modal, Select, Switch, message } from 'antd'
+import { Input, Modal, Select, Switch, message } from 'antd'
+import { SemesterStartPicker } from './SemesterStartPicker'
+import { getSemesterMonday, isSemesterMonday } from '../../../core/schedule/semesterStartDateUtils'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { CircleIconButton } from '../../../components/buttons/CircleIconButton'
 import { VerticalSlideSelector } from '../../../components/VerticalSlideSelector'
@@ -231,9 +233,7 @@ function ScheduleSettingsPage() {
     const activeSchedule = loadActiveScheduleEntry()
     setScheduleName(activeSchedule?.name ?? '')
     setTimeSlotPresetId(activeSchedule?.timeSlotPresetId ?? DEFAULT_TIME_SLOT)
-    setSemesterStartDate(
-      activeSchedule?.semesterStartDate || getActiveScheduleSemesterStartDate(),
-    )
+    setSemesterStartDate(activeSchedule?.semesterStartDate || getActiveScheduleSemesterStartDate())
     setSavedSchedules(listSavedSchedules())
   }
 
@@ -245,7 +245,7 @@ function ScheduleSettingsPage() {
   }
 
   const handleOpenDateModal = () => {
-    setPendingDate(semesterStartDate)
+    setPendingDate(getSemesterMonday(semesterStartDate) ?? '')
     setIsDateModalOpen(true)
   }
 
@@ -259,8 +259,7 @@ function ScheduleSettingsPage() {
 
   const handleConfirmImportDateReminder = () => {
     setIsImportDateReminderOpen(false)
-    setPendingDate(semesterStartDate)
-    setIsDateModalOpen(true)
+    handleOpenDateModal()
   }
 
   const handleOpenChangeScheduleNameModal = () => {
@@ -300,8 +299,8 @@ function ScheduleSettingsPage() {
   }
 
   const handleConfirmDate = async () => {
-    if (!pendingDate) {
-      messageApi.error('请先选择日期')
+    if (!isSemesterMonday(pendingDate)) {
+      messageApi.error('学期起始日期必须是周一')
       return
     }
 
@@ -568,8 +567,6 @@ function ScheduleSettingsPage() {
           setScheduleThemeIdState(nextThemeId)
           setTimeSlotPresetId(nextTimeSlotPresetId)
 
-          setSemesterStartDate(nextSemesterStartDate)
-          setPendingDate(nextSemesterStartDate)
           const matchedTimeSlotName = getTimeSlotPresetName(nextTimeSlotPresetId)
           messageApi.success(
             `课表导入成功，已应用配色：${selectedThemePreset.name}，自动匹配时间表：${matchedTimeSlotName}`,
@@ -607,8 +604,6 @@ function ScheduleSettingsPage() {
       setScheduleThemeId(nextThemeId)
       setScheduleThemeIdState(nextThemeId)
       setTimeSlotPresetId(parsedQms.timeSlotPresetId)
-      setSemesterStartDate(nextSemesterStartDate)
-      setPendingDate(nextSemesterStartDate)
       refreshScheduleState()
       messageApi.success('QMS 课表导入成功')
       setIsImportDateReminderOpen(true)
@@ -677,8 +672,6 @@ function ScheduleSettingsPage() {
         return
       }
 
-      setSemesterStartDate(nextSemesterStartDate)
-      setPendingDate(nextSemesterStartDate)
       messageApi.success(`华工教务课表导入成功，已应用配色：${selectedThemePreset.name}`)
       setIsImportDateReminderOpen(true)
     } catch (error) {
@@ -1034,31 +1027,22 @@ function ScheduleSettingsPage() {
         okText="去设置"
         cancelText="稍后再说"
       >
-        <p>导入成功！建议先设置学期起始时间，以保证周次、节次和课程日期计算准确。</p>
+        <p>导入成功！第一教学周从周一（{semesterStartDate}）开始，请核对日期。</p>
       </Modal>
 
       <Modal
         title="设置学期起始时间"
         open={isDateModalOpen}
         onOk={handleConfirmDate}
+        okButtonProps={{ disabled: !isSemesterMonday(pendingDate) }}
         onCancel={handleCloseDateModal}
         okText="确定"
         cancelText="取消"
       >
-        <DatePicker
-          className="schedule-semester-date-picker"
-          inputReadOnly
-          style={{ width: '100%' }}
-          format="YYYY-MM-DD"
-          placeholder={semesterStartDate}
-          onChange={(_, dateString) => {
-            if (Array.isArray(dateString)) {
-              return
-            }
-
-            setPendingDate(dateString)
-          }}
-        />
+        {!isSemesterMonday(semesterStartDate) && (
+          <p>原起始日期为 {semesterStartDate}，确认后将按所选周一重新计算周次。</p>
+        )}
+        <SemesterStartPicker date={pendingDate} onChange={setPendingDate} />
       </Modal>
 
       <Modal

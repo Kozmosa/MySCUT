@@ -2356,6 +2356,29 @@ body {
   font-size: 13px;
 }
 
+.semester-start-hint {
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.schedule-semester-date-picker {
+  width: 100%;
+  min-height: 44px;
+}
+
+.semester-monday-calendar .ant-picker-date-panel .ant-picker-cell-disabled .ant-picker-cell-inner {
+  color: var(--text-secondary);
+  opacity: 0.55;
+  border-color: transparent;
+}
+
+.semester-monday-calendar .ant-picker-date-panel .ant-picker-cell-disabled .ant-picker-cell-inner::before {
+  border: none;
+}
+
 .schedule-pdf-form-grid {
   margin-top: 16px;
   display: grid;
@@ -2373,7 +2396,7 @@ body {
   font-weight: 600;
 }
 
-.schedule-pdf-field input,
+.schedule-pdf-field > input,
 .schedule-pdf-field select {
   width: 100%;
   min-height: 44px;
@@ -2388,7 +2411,7 @@ body {
   color-scheme: light dark;
 }
 
-.schedule-pdf-field input:focus,
+.schedule-pdf-field > input:focus,
 .schedule-pdf-field select:focus {
   border-color: var(--accent-primary);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-primary) 16%, transparent);

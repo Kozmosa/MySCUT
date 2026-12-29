@@ -1529,7 +1529,7 @@ function CoursesPage() {
         cancelText="暂不设置"
       >
         <p className="schedule-switch-empty">
-          导入成功。建议先设置学期起始时间，以保证周次和课程日期更准确。你也可以先继续查看课表，之后随时在设置页调整。
+          导入成功。第一教学周从周一（{semesterStartDate}）开始，请核对日期。
         </p>
       </Modal>
 

@@ -5,7 +5,11 @@ import {
   type PersistentStorageRuntime,
   type StorageLike,
 } from '../storage'
-import { getDefaultSemesterStartDate } from './semesterStartDateUtils'
+import {
+  getDefaultSemesterStartDate,
+  getSemesterMonday,
+  isSemesterMonday,
+} from './semesterStartDateUtils'
 import { resolveScheduleImportThemePreset, type ScheduleThemeId } from './themePresets'
 import { DEFAULT_TIME_SLOT, getSemesterStartDate } from '../scheduleSettings'
 import type { SavedSchedule, ScheduleData, TimeSlotPresetId } from './types'
@@ -42,10 +46,6 @@ function normalizeTimeSlotPresetId(value: unknown): TimeSlotPresetId {
   }
 
   return DEFAULT_TIME_SLOT
-}
-
-function isValidDateText(dateText: string) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(dateText)
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -175,13 +175,17 @@ function buildSavedSchedule(
   scheduleData: ScheduleData,
   options: SaveScheduleOptions,
 ): SavedSchedule {
+  // Newly imported files may specify another weekday. Keep the source data intact.
+  const semesterStartDate = getSemesterMonday(options.semesterStartDate)
+  if (!semesterStartDate) throw new Error('学期起始日期无效，请检查课表日期')
+
   return {
     id: createScheduleId(),
     name: options.preferredName || scheduleData.table.name || '未命名课表',
     source: scheduleData.source,
     themeId: options.themeId,
     timeSlotPresetId: options.timeSlotPresetId ?? DEFAULT_TIME_SLOT,
-    semesterStartDate: options.semesterStartDate,
+    semesterStartDate,
     createdAt: Date.now(),
     scheduleData,
   }
@@ -447,7 +451,7 @@ export class ScheduleRepository {
 
   async setActiveScheduleSemesterStartDate(semesterStartDate: string) {
     return this.enqueueMutation(async () => {
-      if (!isValidDateText(semesterStartDate)) {
+      if (!isSemesterMonday(semesterStartDate)) {
         return false
       }
 
@@ -824,10 +828,7 @@ export function loadActiveScheduleEntry() {
 
 export function getActiveScheduleSemesterStartDate() {
   try {
-    return (
-      scheduleRepository.loadActiveScheduleEntry()?.semesterStartDate ||
-      getSemesterStartDate()
-    )
+    return scheduleRepository.loadActiveScheduleEntry()?.semesterStartDate || getSemesterStartDate()
   } catch {
     return getSemesterStartDate()
   }

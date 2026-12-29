@@ -1,3 +1,20 @@
+import dayjs from 'dayjs'
+
+// The selected teaching week may cross a month or year boundary. Never use UTC dates here.
+export function getSemesterMonday(dateText: string) {
+  const date = dayjs(dateText)
+  if (!date.isValid() || date.format('YYYY-MM-DD') !== dateText) {
+    return null
+  }
+
+  const offset = (date.day() + 6) % 7
+  return date.subtract(offset, 'day').format('YYYY-MM-DD')
+}
+
+export function isSemesterMonday(dateText: string) {
+  return getSemesterMonday(dateText) === dateText
+}
+
 export function getDefaultSemesterStartDate(currentDate = new Date()): string {
   // 若当前月份是 1 月，则认为处于秋季学期，设 baseDate 为 9-1
   // 若当前月份 >= 7 月，则认为即将进入秋季学期，设 baseDate 为 9-1
