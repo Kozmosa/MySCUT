@@ -1,8 +1,9 @@
 import { Suspense, lazy } from 'react'
-import { Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { NotFoundPage, RouteLoadingView } from '../components/AppRouteStates'
 import { getReloadManualEnabledStartup } from '../core/manual/manualSourceStorage'
 import { APP_ROUTE_PATHS } from './routePaths'
+import { AndroidStartupReady } from '../platform/capacitor/AndroidStartupReady'
 
 const isWebPlatform = import.meta.env.VITE_TARGET_PLATFORM === 'web'
 
@@ -89,12 +90,18 @@ function EditCourseRoute() {
 }
 
 function AppRoutes() {
+  const { pathname } = useLocation()
   return (
     <Suspense fallback={<RouteLoadingView />}>
       <Routes>
         <Route
           path={APP_ROUTE_PATHS.root}
-          element={<Navigate to={APP_ROUTE_PATHS.courses} replace />}
+          element={
+            <>
+              {import.meta.env.VITE_TARGET_PLATFORM === 'android' && <RouteLoadingView />}
+              <Navigate to={APP_ROUTE_PATHS.courses} replace />
+            </>
+          }
         />
         <Route path={APP_ROUTE_PATHS.courses} element={<CoursesPage />} />
         <Route path={APP_ROUTE_PATHS.coursesAddCoursesPage} element={<AddCoursesPage />} />
@@ -141,6 +148,7 @@ function AppRoutes() {
         <Route path={APP_ROUTE_PATHS.mineMore} element={<MineDetailPage title="更多" />} />
         <Route path={APP_ROUTE_PATHS.notFound} element={<NotFoundPage />} />
       </Routes>
+      {pathname !== APP_ROUTE_PATHS.root && <AndroidStartupReady />}
     </Suspense>
   )
 }

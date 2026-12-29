@@ -14,3 +14,8 @@ Android themed icons replace the artwork's colors with the launcher's palette.
 This color-only variant therefore does not distinguish the two channels when
 themed icons are enabled; the launcher labels still distinguish the channels.
 The shared adaptive-icon declarations and monochrome behavior are unchanged.
+
+Both channels use a transparent startup_icon.webp. Center the channel's existing
+artwork at 108dp with a 24dp corner radius on the 288dp Android splash canvas
+(324px on 864px at xxhdpi). All four corners fit inside the system mask even
+when the launcher shows the unmasked drawable first.
