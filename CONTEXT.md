@@ -17,7 +17,7 @@ _Avoid_: 启动错误页、第二套存储恢复流程
 _Avoid_: 全应用崩溃页、完整技术错误页
 
 **华工教务 PDF 课表**：
-华工教务系统固定版式导出的可选中文本 PDF。当前只识别单页、横向 A4 的学生个人课表，不尝试 OCR、图片 PDF、其他学校格式或通用表格推断；具体边界见 [SCUT_PDF_LAYOUT.md](docs/SCUT_PDF_LAYOUT.md)。
+华工教务系统固定版式导出的可选中文本 PDF。识别横向 A4 的单页个人课表及连续分页的个人打印课表，不尝试 OCR、图片 PDF、其他学校格式或通用表格推断；具体边界见 [SCUT_PDF_LAYOUT.md](docs/SCUT_PDF_LAYOUT.md)。
 _Avoid_: 任意课表 PDF、通用 PDF 识别
 
 **AI 决策验证**：

@@ -32,7 +32,7 @@
 
 ### PDF
 
-`importScutPdf.ts` 使用 PDF.js 提取文本，并校验首个固定布局合约 `scut-student-timetable-v1`。`mapScutSchedulePdf.ts` 再把完整合约纯映射为来源为 `scutPdf` 的 `ScheduleData`；课程字段缺失、周次/节次无效或同名课程学分冲突时整体拒绝，不生成部分课表。当前只支持单页、横向 A4、带可选择文本层的华工学生个人课表；详细坐标、字段、周次语法和拒绝边界见 [SCUT_PDF_LAYOUT.md](SCUT_PDF_LAYOUT.md)。
+`importScutPdf.ts` 使用 PDF.js 提取文本并区分单页 v1 与连续打印 v2 版式。Android 包内置 PDF.js 的 CMap 和标准字体资源，供离线识别使用。`mapScutSchedulePdf.ts` 把完整合约映射为来源为 `scutPdf` 的 `ScheduleData`；课程字段缺失、周次/节次无效或同名课程学分冲突时整体拒绝，不生成部分课表。支持的横向 A4 文本版式与拒绝边界见 [SCUT_PDF_LAYOUT.md](SCUT_PDF_LAYOUT.md)。
 
 公开 PDF fixture 由 `npm run build:scut-pdf-fixtures` 使用 Node 内置能力生成，只包含 `TEST-*` 数据。不得提交真实学生 PDF、视觉遮盖后的 PDF 或其提取 JSON。
 

@@ -58,6 +58,21 @@ function createSavedSchedule(scheduleData: ScheduleData): SavedSchedule {
 }
 
 describe('mapScutSchedulePdf', () => {
+  it('reopens a saved print export and rejects mismatched layout versions', async () => {
+    const schedule = await createMappedSchedule()
+    if (schedule.raw.kind !== 'scutPdf') throw new Error('missing PDF metadata')
+    Object.assign(schedule.raw, { pageCount: 2, layout: 'scut-print-timetable-v2', parserVersion: 2 })
+    const saved = createSavedSchedule(schedule)
+    const library: ScheduleLibrary = { version: 1, activeScheduleId: saved.id, schedules: [saved] }
+    const encoded = SCHEDULE_LIBRARY_KEY.codec.encode(library)
+    expect(SCHEDULE_LIBRARY_KEY.codec.decode(encoded)).toEqual(library)
+    const qms = { schema: 'qms', version: 1, exportedAt: 3000, schedule: saved }
+    expect(parseQmsScheduleText(JSON.stringify(qms)).scheduleData).toEqual(schedule)
+    schedule.raw.parserVersion = 1
+    expect(() => SCHEDULE_LIBRARY_KEY.codec.decode(JSON.stringify(library))).toThrow()
+    expect(() => parseQmsScheduleText(JSON.stringify(qms))).toThrow()
+  })
+
   it('maps the approved fixed-layout contract into normalized scutPdf schedule data', async () => {
     const scheduleData = await createMappedSchedule()
 

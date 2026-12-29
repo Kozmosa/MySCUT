@@ -1,4 +1,11 @@
-import { assertScutPdfFileSize, assertScutPdfPageCount } from './importLimits'
+import { parseScutPrintSchedule } from './scutPrintSchedule'
+import { createFormatError, parseWeekRanges } from './scutPdfFields'
+import {
+  assertScutPdfFileSize,
+  assertScutPdfPageCount,
+  assertScheduleByteLength,
+  getUtf8ByteLength,
+} from './importLimits'
 
 type PdfjsRuntime = {
   getDocument: (typeof import('pdfjs-dist'))['getDocument']
@@ -11,8 +18,9 @@ async function getPdfjsRuntime() {
   if (!pdfjsRuntimePromise) {
     pdfjsRuntimePromise = (async () => {
       const [pdfjs, workerModule] = await Promise.all([
-        import('pdfjs-dist'),
-        import('pdfjs-dist/build/pdf.worker.mjs?url'),
+        // Older Android WebViews lack Uint8Array.toHex, used by the worker before parsing.
+        import('pdfjs-dist/legacy/build/pdf.mjs'),
+        import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'),
       ])
 
       pdfjs.GlobalWorkerOptions.workerSrc = workerModule.default
@@ -29,7 +37,7 @@ async function getPdfjsRuntime() {
 
 function resolvePdfAssetBaseUrl(pdfjsVersion: string) {
   return __PDF_LOCAL_CMAP_ENABLED__
-    ? `${import.meta.env.BASE_URL}pdfjs/`
+    ? new URL(`${import.meta.env.BASE_URL}pdfjs/`, document.baseURI).href
     : `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjsVersion}/`
 }
 
@@ -113,16 +121,20 @@ export type ScutPdfLessonContract = {
 }
 
 export type ScutSchedulePdfContract = {
-  version: 1
-  layout: typeof SCUT_PDF_FIXED_LAYOUT.id
   title: string
   academicYear: string
   semester: number
-  studentIdentifier: string
   campus: string
-  scheduleIdentifier: string
   lessons: ScutPdfLessonContract[]
-}
+} & (
+  | {
+      version: 1
+      layout: typeof SCUT_PDF_FIXED_LAYOUT.id
+      studentIdentifier: string
+      scheduleIdentifier: string
+    }
+  | { version: 2; layout: 'scut-print-timetable-v2'; pageCount: number }
+)
 
 type PositionedTextLine = {
   top: number
@@ -139,10 +151,6 @@ const weekdayLabels = [
   '星期日',
 ] as const
 const weekdayAliases = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const
-
-function createFormatError(detail: string) {
-  return new Error(`不支持的华工课表 PDF 格式：${detail}`)
-}
 
 function decodeUtf16BeFallback(text: string) {
   const shouldTryDecode =
@@ -247,52 +255,6 @@ function parseMetadataLine(page: ExtractedPdfPage) {
   }
 }
 
-function parseWeekRanges(expression: string) {
-  const normalized = expression
-    .replace(/（/g, '(')
-    .replace(/）/g, ')')
-    .replace(/，/g, ',')
-    .replace(/周/g, '')
-    .replace(/\s+/g, '')
-    .toUpperCase()
-  const ranges = normalized.split(',').map((part) => {
-    const match = part.match(/^(\d+)(?:-(\d+))?(?:\((ODD|EVEN|单|双)\)|\/(\d+))?$/)
-    if (!match) {
-      throw createFormatError(`无法识别周次“${expression}”`)
-    }
-
-    const startWeek = Number.parseInt(match[1], 10)
-    const endWeek = Number.parseInt(match[2] ?? match[1], 10)
-    const parity = match[3]
-    const explicitStep = match[4] ? Number.parseInt(match[4], 10) : null
-    const weekStep = explicitStep ?? (parity ? 2 : 1)
-
-    if (startWeek < 1 || endWeek < startWeek || weekStep < 1) {
-      throw createFormatError(`周次“${expression}”的范围或步长无效`)
-    }
-
-    if ((parity === 'ODD' || parity === '单') && startWeek % 2 !== 1) {
-      throw createFormatError(`单周范围“${expression}”必须从单数周开始`)
-    }
-
-    if ((parity === 'EVEN' || parity === '双') && startWeek % 2 !== 0) {
-      throw createFormatError(`双周范围“${expression}”必须从双数周开始`)
-    }
-
-    return {
-      startWeek,
-      endWeek,
-      weekStep,
-    }
-  })
-
-  if (ranges.length === 0) {
-    throw createFormatError('课程缺少周次信息')
-  }
-
-  return ranges
-}
-
 function readField(line: string, labels: string[]) {
   for (const label of labels) {
     const value = line.match(new RegExp(`^${label}\\s*[:：]\\s*(.+)$`, 'i'))?.[1]?.trim()
@@ -379,11 +341,23 @@ function parseDayLessons(page: ExtractedPdfPage, day: ScutPdfLessonContract['day
 export function parseScutSchedulePdfContract(
   extractedPdf: ExtractedSchedulePdf,
 ): ScutSchedulePdfContract {
-  if (extractedPdf.pages.length !== 1 || extractedPdf.meta.pageCount !== 1) {
-    throw createFormatError('当前仅支持单页华工学生个人课表')
+  const { pages, meta } = extractedPdf
+  assertScutPdfPageCount(meta.pageCount)
+  if (
+    !pages.length ||
+    pages.length !== meta.pageCount ||
+    pages.some((page, i) => page.pageNumber !== i + 1)
+  ) {
+    throw createFormatError('课表页数或顺序不完整，请重新导出原始 PDF')
   }
 
-  const page = extractedPdf.pages[0]
+  const page = pages[0]
+  if (page.rotation === 90) {
+    return parseScutPrintSchedule(pages)
+  }
+  if (pages.length !== 1) {
+    throw createFormatError('未识别多页课表版式，请使用教务系统导出的完整个人课表')
+  }
   const { page: expectedPage, table } = SCUT_PDF_FIXED_LAYOUT
   if (
     page.rotation !== 0 ||
@@ -511,6 +485,7 @@ export async function extractScutSchedulePdf(
     const document = await loadingTask.promise
     assertScutPdfPageCount(document.numPages)
     const pages: ExtractedPdfPage[] = []
+    let textBytes = 0
 
     for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
       const page = await document.getPage(pageNumber)
@@ -526,6 +501,8 @@ export async function extractScutSchedulePdf(
             return []
           }
 
+          textBytes += getUtf8ByteLength(item.str)
+          assertScheduleByteLength(textBytes, '华工教务 PDF')
           const transform = item.transform.map((value) => Number(value))
           const x = transform[4] ?? 0
           const y = transform[5] ?? 0
