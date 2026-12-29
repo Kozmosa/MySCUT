@@ -2,6 +2,7 @@ import { CalendarOutlined, HomeOutlined, ReloadOutlined, WarningOutlined } from 
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { APP_ICON_URL } from '../app/appIcon'
+import { AndroidStartupReady } from '../platform/capacitor/AndroidStartupReady'
 
 export function RouteLoadingView() {
   return (
@@ -34,6 +35,7 @@ type RouteRecoveryViewProps = {
 export function RouteRecoveryView({ onRetry, onReturnToCourses }: RouteRecoveryViewProps) {
   return (
     <section className="app-route-state" role="alert" aria-labelledby="route-recovery-title">
+      <AndroidStartupReady />
       <div className="app-route-state-content app-route-state-card">
         <span className="app-route-state-symbol app-route-state-symbol--warning" aria-hidden="true">
           <WarningOutlined />

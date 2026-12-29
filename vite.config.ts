@@ -16,11 +16,16 @@ export default defineConfig(({ mode }) => {
 
   const plugins: PluginOption[] = [react(), tailwindcss()]
 
-  if (isNightlyChannel) {
+  if (isNightlyChannel || targetPlatform === 'android') {
     plugins.push({
-      name: 'nightly-web-assets',
+      name: 'startup-assets',
       transformIndexHtml(html: string) {
-        return html.replaceAll('/icons/icon-192.png', '/icons/icon-nightly-192.png')
+        const branded = isNightlyChannel
+          ? html.replaceAll('/icons/icon-192.png', '/icons/icon-nightly-192.png')
+          : html
+        return targetPlatform === 'android'
+          ? branded.replace('<html ', '<html data-android-startup ')
+          : branded
       },
     })
   }

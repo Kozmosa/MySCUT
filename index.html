@@ -109,6 +109,46 @@
           animation: none;
         }
       }
+
+      /* Keep a slow first load aligned with the Android launch drawable. */
+      html[data-android-startup] :is(.app-bootstrap-shell, .app-route-state--loading) {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        padding: 0;
+        background: #f5f6fa;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        html[data-android-startup] :is(.app-bootstrap-shell, .app-route-state--loading) {
+          background: #111722;
+        }
+      }
+
+      html[data-android-startup] :is(.app-bootstrap-icon, .app-route-state-app-icon) {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 108px;
+        height: 108px;
+        border-radius: 24px;
+        box-shadow: none;
+      }
+
+      html[data-android-startup] :is(.app-bootstrap-shell, .app-route-state--loading) :is(h1, p, .app-bootstrap-status-text) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+
+      html[data-android-startup] :is(.app-bootstrap-progress, .app-route-loading-indicator) {
+        position: absolute;
+        top: calc(50% + 84px);
+        margin: 0;
+      }
     </style>
   </head>
   <body>
