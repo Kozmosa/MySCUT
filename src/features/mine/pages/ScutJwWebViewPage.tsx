@@ -107,7 +107,7 @@ function ScutJwWebViewPage() {
             courseCount,
             lessonCount,
           })
-          saveSemesterStartDate(nextSemesterStartDate)
+          saveSemesterStartDate(saveResult.schedule.semesterStartDate)
 
           const activeSession = webViewSessionRef.current
           webViewSessionRef.current = null

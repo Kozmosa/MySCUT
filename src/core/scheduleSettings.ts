@@ -1,4 +1,4 @@
-import { getDefaultSemesterStartDate } from './schedule/semesterStartDateUtils'
+import { getDefaultSemesterStartDate, isSemesterMonday } from './schedule/semesterStartDateUtils'
 
 const SEMESTER_START_DATE_STORAGE_KEY = 'semesterStartDate'
 
@@ -26,7 +26,7 @@ export function getSemesterStartDate() {
 }
 
 export function saveSemesterStartDate(dateText: string) {
-  if (!isValidDateText(dateText)) {
+  if (!isSemesterMonday(dateText)) {
     return false
   }
 

@@ -45,7 +45,7 @@
 
 `SavedSchedule` 在 `ScheduleData` 外增加用户管理字段：`id`、`name`、`source`、`themeId`、`timeSlotPresetId`、`semesterStartDate` 和 `createdAt`。
 
-`semesterStartDate` 是每份课表自己的学期起始时间。设置界面优先使用当前 active 课表的该字段，并在用户手动修改时同步更新 `localStorage.semesterStartDate` 作为 fallback 和最近一次用户修改记录；该设置不修改 `ScheduleData.table.startDate`。
+`semesterStartDate` 是每份课表第一教学周的周一。设置和 PDF 确认页只允许选择周一；新导入课表的非周一起始日期按同一自然周的周一对齐。已有课表不自动迁移，手动修改时先展示待确认的周一，保存后同步更新 `localStorage.semesterStartDate` 作为备用记录。原始 `ScheduleData.table.startDate` 不随手动设置改变。
 
 课表库结构为：
 

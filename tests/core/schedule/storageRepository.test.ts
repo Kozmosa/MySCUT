@@ -267,6 +267,24 @@ describe('ScheduleRepository durable snapshots', () => {
     )
   })
 
+  it('aligns new imports to their own Monday but does not rewrite legacy schedules', async () => {
+    const library = createLibrary()
+    library.schedules[0].semesterStartDate = '2026-09-01'
+    const persistentStore = new InMemoryPersistentStore()
+    await persistentStore.set(SCHEDULE_LIBRARY_KEY, library)
+    const repository = new ScheduleRepository()
+    await repository.initialize(
+      { store: persistentStore, migrationJournal: new InMemoryMigrationJournal() },
+      new MemoryStorage(),
+    )
+    const imported = await repository.saveScheduleDataWithOptions(createScheduleData(), {
+      themeId: 'skyBlue',
+      semesterStartDate: '2027-01-03',
+    })
+    expect(imported.schedule.semesterStartDate).toBe('2026-12-28')
+    expect(repository.loadSavedScheduleById('saved-schedule')?.semesterStartDate).toBe('2026-09-01')
+  })
+
   it('updates only the active schedule semester start date', async () => {
     const persistentStore = new InMemoryPersistentStore()
     const repository = new ScheduleRepository()
@@ -299,6 +317,8 @@ describe('ScheduleRepository durable snapshots', () => {
       '2026-03-09',
     )
     await expect(repository.setActiveScheduleSemesterStartDate('2026/03/09')).resolves.toBe(false)
+    await expect(repository.setActiveScheduleSemesterStartDate('2026-03-10')).resolves.toBe(false)
+    await expect(repository.setActiveScheduleSemesterStartDate('2026-02-30')).resolves.toBe(false)
     expect(repository.loadActiveScheduleEntry()?.semesterStartDate).toBe('2026-03-09')
   })
 

@@ -15,6 +15,7 @@ export const THIRD_PARTY_LICENSES = [
   { name: '@capgo/capacitor-inappbrowser', version: '8.15.3', license: 'MPL-2.0', sourceUrl: 'https://github.com/Cap-go/capacitor-inappbrowser/tree/8.15.3', licenseUrl: 'https://github.com/Cap-go/capacitor-inappbrowser/blob/8.15.3/LICENSE' },
   { name: '@hpcc-js/wasm-zstd', version: '1.12.0', license: 'Apache-2.0', sourceUrl: null, licenseUrl: null },
   { name: 'antd', version: '5.27.0', license: 'MIT', sourceUrl: null, licenseUrl: null },
+  { name: 'dayjs', version: '1.11.19', license: 'MIT', sourceUrl: null, licenseUrl: null },
   { name: 'jeep-sqlite', version: '2.8.0', license: 'MIT', sourceUrl: null, licenseUrl: null },
   { name: 'pdfjs-dist', version: '5.4.624', license: 'Apache-2.0', sourceUrl: null, licenseUrl: null },
   { name: 'react', version: '18.3.1', license: 'MIT', sourceUrl: null, licenseUrl: null },

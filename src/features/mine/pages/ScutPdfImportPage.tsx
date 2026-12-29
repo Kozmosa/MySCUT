@@ -23,6 +23,8 @@ import {
 } from '../../../core/schedule/timeSlotPresets'
 import type { ScheduleData, ScheduleLesson, TimeSlotPresetId } from '../../../core/schedule/types'
 import { DEFAULT_TIME_SLOT, saveSemesterStartDate } from '../../../core/scheduleSettings'
+import { SemesterStartPicker } from './SemesterStartPicker'
+import { getSemesterMonday, isSemesterMonday } from '../../../core/schedule/semesterStartDateUtils'
 
 const weekdayLabels = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日']
 
@@ -124,8 +126,8 @@ function ScutPdfImportPage({ services = defaultServices }: ScutPdfImportPageProp
   const [statusText, setStatusText] = useState('请选择华工教务导出的课表 PDF')
   const [pendingImport, setPendingImport] = useState<PendingScutPdfImport | null>(null)
   const [scheduleName, setScheduleName] = useState('')
-  const [semesterStartDate, setSemesterStartDate] = useState(() =>
-    getActiveScheduleSemesterStartDate(),
+  const [semesterStartDate, setSemesterStartDate] = useState(
+    () => getSemesterMonday(getActiveScheduleSemesterStartDate()) ?? '',
   )
   const [themeId, setThemeId] = useState<ScheduleThemeId>(() => getScheduleThemePreset().id)
   const [timeSlotPresetId, setTimeSlotPresetId] = useState<TimeSlotPresetId>(DEFAULT_TIME_SLOT)
@@ -215,8 +217,8 @@ function ScutPdfImportPage({ services = defaultServices }: ScutPdfImportPageProp
       return
     }
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(semesterStartDate)) {
-      setSaveError('请选择有效的学期开始日期')
+    if (!isSemesterMonday(semesterStartDate)) {
+      setSaveError('学期开始日期必须是周一')
       return
     }
 
@@ -401,15 +403,15 @@ function ScutPdfImportPage({ services = defaultServices }: ScutPdfImportPageProp
                   />
                 </label>
 
-                <label className="schedule-pdf-field">
-                  <span>学期开始日期</span>
-                  <input
-                    type="date"
-                    value={semesterStartDate}
-                    onChange={(event) => setSemesterStartDate(event.target.value)}
+                <div className="schedule-pdf-field">
+                  <label htmlFor="pdf-semester-start">学期开始日期</label>
+                  <SemesterStartPicker
+                    id="pdf-semester-start"
+                    date={semesterStartDate}
+                    onChange={setSemesterStartDate}
                     disabled={isSaving}
                   />
-                </label>
+                </div>
 
                 <label className="schedule-pdf-field">
                   <span>课表配色</span>
@@ -455,7 +457,7 @@ function ScutPdfImportPage({ services = defaultServices }: ScutPdfImportPageProp
                 onClick={() => {
                   void handleConfirmImport()
                 }}
-                disabled={isBusy || !scheduleName.trim() || !semesterStartDate}
+                disabled={isBusy || !scheduleName.trim() || !isSemesterMonday(semesterStartDate)}
               >
                 {isSaving ? '正在保存...' : '确认并导入课表'}
               </button>

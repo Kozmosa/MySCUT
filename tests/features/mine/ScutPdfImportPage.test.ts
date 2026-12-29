@@ -169,6 +169,38 @@ afterEach(async () => {
 })
 
 describe('ScutPdfImportPage', () => {
+  it('only enables Mondays, even when the previous schedule started on Tuesday', async () => {
+    localStorage.setItem('semesterStartDate', '2026-09-01')
+    const services: ScutPdfImportPageServices = {
+      parseFile: vi.fn().mockResolvedValue(createPendingImport()),
+      saveSchedule: vi.fn().mockResolvedValue({ ok: true }),
+      saveThemeId: vi.fn(() => true),
+      saveSemesterDate: vi.fn(() => true),
+    }
+    const container = await renderPage(services)
+    await selectFile(container)
+    const date = container.querySelector<HTMLInputElement>('#pdf-semester-start')!
+    expect(date.value).toBe('2026-08-31')
+    expect(date.readOnly).toBe(true)
+    await act(async () => date.click())
+    const cells = document.querySelectorAll<HTMLElement>('.ant-picker-date-panel td[title]')
+    expect(cells.length).toBeGreaterThanOrEqual(28)
+    for (const cell of cells) {
+      const isMonday = new Date(cell.title + 'T12:00:00').getDay() === 1
+      expect(cell.classList.contains('ant-picker-cell-disabled')).toBe(!isMonday)
+    }
+    const tuesday = document.querySelector<HTMLElement>('td[title="2026-09-01"]')!
+    await act(async () => tuesday.click())
+    expect(date.value).toBe('2026-08-31')
+    const monday = document.querySelector<HTMLElement>('td[title="2026-08-24"]')!
+    await act(async () => monday.click())
+    expect(date.value).toBe('2026-08-24')
+    expect(services.saveSemesterDate).not.toHaveBeenCalled()
+    expect(services.saveSchedule).not.toHaveBeenCalled()
+    await act(async () => findButton(container, '确认并导入课表').click())
+    expect(services.saveSemesterDate).toHaveBeenCalledWith('2026-08-24')
+  })
+
   it('builds a pending preview without writing persistent data before confirmation', async () => {
     const services: ScutPdfImportPageServices = {
       parseFile: vi.fn().mockResolvedValue(createPendingImport()),
@@ -193,6 +225,7 @@ describe('ScutPdfImportPage', () => {
   })
 
   it('prevents duplicate saves, preserves the preview after failure, and succeeds on retry', async () => {
+    localStorage.setItem('semesterStartDate', '2026-09-07')
     let rejectFirstSave: ((error: Error) => void) | null = null
     const firstSave = new Promise<{ ok: boolean }>((_resolve, reject) => {
       rejectFirstSave = reject
@@ -208,15 +241,13 @@ describe('ScutPdfImportPage', () => {
     await selectFile(container)
 
     const textInput = container.querySelector<HTMLInputElement>('input[type="text"]')
-    const dateInput = container.querySelector<HTMLInputElement>('input[type="date"]')
     const selects = container.querySelectorAll<HTMLSelectElement>('select')
-    if (!textInput || !dateInput || selects.length !== 2) {
+    if (!textInput || selects.length !== 2) {
       throw new Error('confirmation form missing')
     }
 
     await act(async () => {
       setFormValue(textInput, 'TEST-CONFIRMED-SCHEDULE')
-      setFormValue(dateInput, '2026-09-07')
       setFormValue(selects[0], 'palacePlum')
       setFormValue(selects[1], 'wushan')
     })
