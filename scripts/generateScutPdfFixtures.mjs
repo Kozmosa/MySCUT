@@ -45,7 +45,7 @@ function rectangleCommand(x, top, width, height) {
   return `${x} ${pageHeight - top - height} ${width} ${height} re S`
 }
 
-function buildPdf(contentCommands, title) {
+function buildPdf(contentCommands, title, printPages) {
   const content = `${contentCommands.join('\n')}\n`
   const mappedCharacters = Array.from(new Set(
     '华南理工大学学生个人课表学年期号校区编号节次星期一二三四五六日课程周教师地点分'.split(''),
@@ -83,6 +83,22 @@ end`
     `<< /Length ${Buffer.byteLength(toUnicodeCMap, 'latin1')} >>\nstream\n${toUnicodeCMap}\nendstream`,
     `<< /Title (${escapePdfLiteral(title)}) /Author (TEST-FIXTURE-GENERATOR) /Creator (scripts/generateScutPdfFixtures.mjs) >>`,
   ]
+
+  if (printPages) {
+    // As in the print export, let PDF.js decode the CID font through its CMaps.
+    objects[4] = '<< /Type /Font /Subtype /Type0 /BaseFont /STSong-Light-UniGB-UCS2-H /Encoding /UniGB-UCS2-H /DescendantFonts [7 0 R] >>'
+    objects[6] = '<< /Type /Font /Subtype /CIDFontType0 /BaseFont /STSong-Light /FontDescriptor 8 0 R /CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 4 >> /DW 1000 /W [1 95 450] >>'
+    objects[7] = '<< /Type /FontDescriptor /FontName /STSong-Light /Flags 4 /FontBBox [-25 -254 1000 880] /Ascent 880 /Descent -120 /CapHeight 700 /ItalicAngle 0 /StemV 80 >>'
+    const kids = printPages.map((commands, index) => {
+      const stream = commands.join('\n') + '\n'
+      const streamId = index === 0 ? 6 : objects.length + 1
+      const pageId = index === 0 ? 3 : streamId + 1
+      objects[streamId - 1] = `<< /Length ${stream.length} >>\nstream\n${stream}endstream`
+      objects[pageId - 1] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Rotate 90 /Resources << /Font << /F2 5 0 R >> >> /Contents ${streamId} 0 R >>`
+      return `${pageId} 0 R`
+    })
+    objects[1] = `<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${kids.length} >>`
+  }
 
   let pdf = '%PDF-1.4\n%TEST-SYNTHETIC-SCUT-PDF\n'
   const offsets = [0]
@@ -241,7 +257,55 @@ function createUnsupportedFixture() {
   return buildPdf(commands, 'TEST-SCUT-FIXED-LAYOUT-UNSUPPORTED')
 }
 
+function createPrintFixture() {
+  const text = (left, top, size, value) =>
+    `BT /F2 ${size} Tf 0 1 -1 0 ${top} ${left} Tm <${encodeUtf16BeHex(value)}> Tj ET`
+  const grid = (top, bottom) => [16, 63, 99, 203, 307, 411, 515, 619, 723, 827]
+    .map(left => `0.5 w ${top} ${left} m ${bottom} ${left} l S`)
+  const rows = (start, top) => Array.from({ length: 6 }, (_, i) =>
+    text(76, top + i * 80, 9, String(start + i)))
+  const detail = (left, top, slot, weeks) => [
+    `(${slot}节)${weeks}`,
+    '/校区:TEST-CAMPUS',
+    '/场地:TEST-ROOM-A',
+    '/教师:TEST-TEACHER-A',
+    '/教学班:(2026-2027-1)-A',
+    '/教学班组成:TEST-CLASS',
+    '/考核方式:TEST-EXAM',
+    '/选课备注:',
+    '/课程学时组成:理论:32',
+    '/周学时:2/总学时:32',
+    '/学分:2.0',
+  ].map((line, i) => text(left, typeof top === 'function' ? top(i) : top + i * 12, 8, line))
+  const split = detail(208, i => i < 7 ? 504 + i * 12 : 24 + (i - 7) * 12, '6-7', '2-12周(双)')
+  const pages = [
+    [
+      ...grid(60, 578),
+      text(21, 42, 9, '2026-2027学年第1学期'),
+      text(360, 50, 12, 'TEST-STUDENT-A课表'),
+      text(698, 42, 9, '学号：TEST-STUDENT-A'),
+      text(21, 74, 9, '时间段'), text(69, 74, 9, '节次'),
+      ...weekdays.map((day, i) => text(133 + 104 * i, 74, 9, day)),
+      ...rows(1, 92),
+      text(104, 92, 9, 'TEST-COURSE-A'),
+      ...detail(104, 104, '1-2', '1-4周,7周'),
+      text(208, 492, 9, 'TEST-COURSE-B'),
+      ...split.slice(0, 7),
+    ],
+    [
+      ...grid(16, 527), ...rows(7, 70),
+      ...split.slice(7),
+      text(728, 230, 9, 'TEST-COURSE-C'),
+      ...detail(728, 242, '9-10', '1-9周(单)'),
+      ...detail(728, 380, '11-12', '11周'),
+      text(752, 537, 8, '打印时间:2026-09-01'),
+    ],
+  ]
+  return buildPdf([], 'TEST-SCUT-PRINT-CONTINUATION', pages)
+}
+
 mkdirSync(fixtureDir, { recursive: true })
+writeFileSync(resolve(fixtureDir, 'scutSchedule.print.synthetic.pdf'), createPrintFixture())
 writeFileSync(resolve(fixtureDir, 'scutSchedule.synthetic.pdf'), createSupportedFixture())
 writeFileSync(resolve(fixtureDir, 'scutSchedule.unsupported.synthetic.pdf'), createUnsupportedFixture())
 

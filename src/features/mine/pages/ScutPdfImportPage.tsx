@@ -192,7 +192,7 @@ function ScutPdfImportPage({ services = defaultServices }: ScutPdfImportPageProp
       setPendingImport(result.value)
       setScheduleName(result.value.scheduleData.table.name)
       setStatusText(
-        `识别完成：${nextPreview.courseCount} 门课程，${nextPreview.lessonCount} 个上课安排`,
+        `识别完成：共 ${result.value.extracted.meta.pageCount} 页，${nextPreview.courseCount} 门课程，${nextPreview.lessonCount} 个上课安排`,
       )
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'PDF 识别失败'
@@ -282,7 +282,9 @@ function ScutPdfImportPage({ services = defaultServices }: ScutPdfImportPageProp
         <section className="schedule-pdf-intro-card" aria-labelledby="schedule-pdf-select-title">
           <div>
             <h2 id="schedule-pdf-select-title">选择课表文件</h2>
-            <p>仅支持固定华工教务布局、带可选择文本的单页 PDF。扫描件和未知布局不会保存。</p>
+            <p>
+              请选择教务系统导出的完整个人课表，支持可选择文字的单页和连续分页版式。请勿合并多份课表或使用扫描件。
+            </p>
           </div>
           <button
             type="button"

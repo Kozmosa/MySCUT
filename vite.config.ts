@@ -7,8 +7,9 @@ import packageJson from './package.json'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  const shouldBundlePdfLocalCMap = env.PDFJS_LOCAL_CMAP === '1' || env.PDFJS_LOCAL_CMAP === 'true'
   const targetPlatform = env.VITE_TARGET_PLATFORM || 'web'
+  const shouldBundlePdfLocalCMap =
+    targetPlatform === 'android' || env.PDFJS_LOCAL_CMAP === '1' || env.PDFJS_LOCAL_CMAP === 'true'
   const isPwaBuild = env.VITE_PWA === '1' || env.VITE_PWA === 'true'
   const isNightlyChannel = env.VITE_UPDATE_CHANNEL === 'nightly'
   const outDir = env.VITE_OUT_DIR || 'dist/web'

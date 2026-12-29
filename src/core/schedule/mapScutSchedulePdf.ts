@@ -78,14 +78,15 @@ export function mapScutSchedulePdf(
   extractionMeta: ExtractedSchedulePdf['meta'],
   options: MapScutSchedulePdfOptions,
 ): ScheduleData {
-  if (contract.version !== 1 || contract.layout !== SCUT_PDF_FIXED_LAYOUT.id) {
+  const academicYear = requireText(contract.academicYear, '学年')
+  const campus = requireText(contract.campus, '校区')
+  let tableName = '华工教务课表'
+  if (contract.version === 1 && contract.layout === SCUT_PDF_FIXED_LAYOUT.id) {
+    requireText(contract.scheduleIdentifier, '课表编号')
+    tableName = requireText(contract.studentIdentifier, '学生标识') + '的课表'
+  } else if (contract.version !== 2 || contract.layout !== 'scut-print-timetable-v2') {
     throw createMappingError('布局合约版本不受支持')
   }
-
-  const academicYear = requireText(contract.academicYear, '学年')
-  const studentIdentifier = requireText(contract.studentIdentifier, '学生标识')
-  const campus = requireText(contract.campus, '校区')
-  requireText(contract.scheduleIdentifier, '课表编号')
 
   if (!/^\d{4}-\d{4}$/.test(academicYear)) {
     throw createMappingError('学年格式无效')
@@ -104,7 +105,9 @@ export function mapScutSchedulePdf(
     extractionMeta.sourceFileName.trim().length === 0 ||
     !Number.isFinite(extractionMeta.byteLength) ||
     extractionMeta.byteLength <= 0 ||
-    extractionMeta.pageCount !== 1 ||
+    !Number.isInteger(extractionMeta.pageCount) ||
+    extractionMeta.pageCount < 1 ||
+    extractionMeta.pageCount !== (contract.version === 1 ? 1 : contract.pageCount) ||
     typeof extractionMeta.pdfjsVersion !== 'string' ||
     extractionMeta.pdfjsVersion.trim().length === 0
   ) {
@@ -166,7 +169,7 @@ export function mapScutSchedulePdf(
     importedAt,
     table: {
       id: 1,
-      name: `${studentIdentifier}的课表（${academicYear}学年第${contract.semester}学期）`,
+      name: `${tableName}（${academicYear}学年第${contract.semester}学期）`,
       campus,
       school: '华南理工大学',
       maxWeek,
@@ -186,8 +189,8 @@ export function mapScutSchedulePdf(
       pageCount: extractionMeta.pageCount,
       pdfjsVersion: extractionMeta.pdfjsVersion,
       extractedAt: extractionMeta.parsedAt,
-      layout: SCUT_PDF_FIXED_LAYOUT.id,
-      parserVersion: 1,
+      layout: contract.layout,
+      parserVersion: contract.version,
     },
   }
 }

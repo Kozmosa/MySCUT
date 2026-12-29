@@ -139,8 +139,8 @@ export type ScheduleData = {
         pageCount: number | null
         pdfjsVersion: string | null
         extractedAt: string | null
-        layout: 'scut-student-timetable-v1'
-        parserVersion: 1
+        layout: 'scut-student-timetable-v1' | 'scut-print-timetable-v2'
+        parserVersion: 1 | 2
       }
 }
 
